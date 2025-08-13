@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+
+META_FILE=".git-meta/metadata"
+> "$META_FILE"
+
+while IFS= read -r -d '' file; do
+    # Пропускаем сам файл метаданных
+    [[ "$file" == "./$META_FILE" ]] && continue
+    owner=$(stat -c '%U' "$file")
+    group=$(stat -c '%G' "$file")
+    mode=$(stat -c '%a' "$file")
+    mtime=$(stat -c '%Y' "$file")
+    echo "$file $owner $group $mode $mtime" >> "$META_FILE"
+done < <(find . -mindepth 1 -print0 | sort -z)
+
+echo "Metadata saved to $META_FILE"

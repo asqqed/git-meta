@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+
+META_FILE=".git-meta/metadata"
+if [[ ! -f "$META_FILE" ]]; then
+    echo "Metadata file not found: $META_FILE" >&2
+    exit 1
+fi
+
+# Сначала восстанавливаем каталоги
+grep '/$' "$META_FILE" | while read -r path owner group mode mtime; do
+    chown "$owner:$group" "$path" 2>/dev/null || true
+    chmod "$mode" "$path" 2>/dev/null || true
+    touch -m -d @"$mtime" "$path" 2>/dev/null || true
+done
+
+# Потом все файлы
+grep -v '/$' "$META_FILE" | while read -r path owner group mode mtime; do
+    chown "$owner:$group" "$path" 2>/dev/null || true
+    chmod "$mode" "$path" 2>/dev/null || true
+    touch -m -d @"$mtime" "$path" 2>/dev/null || true
+done
+
+echo "Metadata restored from $META_FILE"

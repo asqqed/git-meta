@@ -6,30 +6,30 @@ META_FILE=".git-meta/metadata"
 mkdir -p .git-meta
 > "$META_FILE"
 
-# Получаем список файлов с учётом .gitignore
-FILES=$(git ls-files --cached --others --exclude-standard)
-
-# Собираем список директорий
-DIRS=$(for f in $FILES; do
-    dirname "$f"
-done | sort -u)
-
-# Добавляем текущий каталог (.)
-DIRS=".$(echo)"
-
-# Удаляем пустые строки
-DIRS=$(echo "$DIRS" | grep -v '^$' | sort -u)
-
-# Сначала сохраняем каталоги
-for d in $DIRS; do
-    if [ -d "$d" ]; then
-        stat --format='%n %U %G %a %Y' "$d" >> "$META_FILE"
+# Получаем список файлов с учётом .gitignore (безопасно для пробелов)
+git ls-files --cached --others --exclude-standard | while IFS= read -r file; do
+    # Сохраняем файлы
+    if [ -f "$file" ]; then
+        stat --format='%n %U %G %a %Y' "$file" >> "$META_FILE"
+    fi
+    
+    # Сохраняем родительские директории
+    dir="$file"
+    while [[ "$dir" != '.' ]] do
+        dir=$(dirname "$dir")
+        printf "%s\n" "$dir"
+    done
+done | sort -u | while IFS= read -r dir; do
+    # Сохраняем директории
+    if [ -d "$dir" ]; then
+        stat --format='%n %U %G %a %Y' "$dir" >> "$META_FILE"
     fi
 done
 
-# Потом сохраняем файлы
-for f in $FILES; do
-    if [ -f "$f" ]; then
-        stat --format='%n %U %G %a %Y' "$f" >> "$META_FILE"
-    fi
-done
+# Добавляем текущую директорию (если не добавлена)
+if [ -d "." ] && ! grep -qFx '.' "$META_FILE"; then
+    stat --format='%n %U %G %a %Y' "." >> "$META_FILE"
+fi
+
+echo "Metadata saved to $META_FILE"
+

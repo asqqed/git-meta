@@ -6,30 +6,39 @@ META_FILE=".git-meta/metadata"
 mkdir -p .git-meta
 > "$META_FILE"
 
+# Временные файлы для разделения каталогов и файлов
+DIRS_TMP=$(mktemp)
+FILES_TMP=$(mktemp)
+
 # Получаем список файлов с учётом .gitignore (безопасно для пробелов)
-git ls-files --cached --others --exclude-standard | while IFS= read -r file; do
-    # Сохраняем файлы
+while IFS= read -r -d $'\0' file; do
+    # Сохраняем файлы во временный файл
     if [ -f "$file" ]; then
-        stat --format='%n %U %G %a %Y' "$file" >> "$META_FILE"
+        stat --format='%n %U %G %a %Y' "$file" >> "$FILES_TMP"
     fi
     
-    # Сохраняем родительские директории
+    # Собираем все родительские каталоги
     dir="$file"
-    while [[ "$dir" != '.' ]] do
+    while [[ "$dir" != '.' ]]; do
         dir=$(dirname "$dir")
         printf "%s\n" "$dir"
     done
-done | sort -u | while IFS= read -r dir; do
-    # Сохраняем директории
+done < <(git ls-files -z --cached --others --exclude-standard) | sort -u >> "$DIRS_TMP"
+
+# Добавляем текущую директорию
+echo "." >> "$DIRS_TMP"
+
+# Обрабатываем уникальные каталоги
+sort -u "$DIRS_TMP" | while IFS= read -r dir; do
     if [ -d "$dir" ]; then
         stat --format='%n %U %G %a %Y' "$dir" >> "$META_FILE"
     fi
 done
 
-# Добавляем текущую директорию (если не добавлена)
-if [ -d "." ] && ! grep -qFx '.' "$META_FILE"; then
-    stat --format='%n %U %G %a %Y' "." >> "$META_FILE"
-fi
+# Обрабатываем файлы
+cat "$FILES_TMP" >> "$META_FILE"
+
+# Удаляем временные файлы
+rm -f "$DIRS_TMP" "$FILES_TMP"
 
 echo "Metadata saved to $META_FILE"
-

@@ -1,10 +1,9 @@
 #!/bin/bash
-# Восстанавливаем владельца, группу, права, временную метку
-# Пропускаем отсутствующие файлы
+# Recover owner, group, rights, timestamp
 
 META_FILE=".git-meta/metadata"
 
-# Сначала каталоги
+# Directories
 grep -v '^$' "$META_FILE" | while read -r path user group mode mtime; do
     if [ -d "$path" ]; then
         chown "$user:$group" "$path"
@@ -13,7 +12,7 @@ grep -v '^$' "$META_FILE" | while read -r path user group mode mtime; do
     fi
 done
 
-# Потом файлы
+# Files
 grep -v '^$' "$META_FILE" | while read -r path user group mode mtime; do
     if [ -f "$path" ]; then
         chown "$user:$group" "$path"

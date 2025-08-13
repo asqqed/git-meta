@@ -1,23 +1,21 @@
 #!/bin/bash
-# Сохраняем владельца, группу, права, временную метку
-# Учитываем .gitignore
+# Save owner, group, permissions, timestamp, considering .gitignore
 
 META_FILE=".git-meta/metadata"
 mkdir -p .git-meta
 > "$META_FILE"
 
-# Временные файлы для разделения каталогов и файлов
 DIRS_TMP=$(mktemp)
 FILES_TMP=$(mktemp)
 
-# Получаем список файлов с учётом .gitignore (безопасно для пробелов)
+# Getting a list of files taking into account .gitignore
 while IFS= read -r -d $'\0' file; do
     # Сохраняем файлы во временный файл
     if [ -f "$file" ]; then
         stat --format='%n %U %G %a %Y' "$file" >> "$FILES_TMP"
     fi
     
-    # Собираем все родительские каталоги
+    # Collect all parent directories
     dir="$file"
     while [[ "$dir" != '.' ]]; do
         dir=$(dirname "$dir")
@@ -25,20 +23,16 @@ while IFS= read -r -d $'\0' file; do
     done
 done < <(git ls-files -z --cached --others --exclude-standard) | sort -u >> "$DIRS_TMP"
 
-# Добавляем текущую директорию
 echo "." >> "$DIRS_TMP"
 
-# Обрабатываем уникальные каталоги
 sort -u "$DIRS_TMP" | while IFS= read -r dir; do
     if [ -d "$dir" ]; then
         stat --format='%n %U %G %a %Y' "$dir" >> "$META_FILE"
     fi
 done
 
-# Обрабатываем файлы
 cat "$FILES_TMP" >> "$META_FILE"
 
-# Удаляем временные файлы
 rm -f "$DIRS_TMP" "$FILES_TMP"
 
 echo "Metadata saved to $META_FILE"

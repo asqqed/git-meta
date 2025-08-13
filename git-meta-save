@@ -1,21 +1,33 @@
 #!/bin/bash
 # Сохраняем владельца, группу, права, временную метку
+# Учитываем .gitignore
 
 META_FILE=".git-meta/metadata"
 mkdir -p .git-meta
 > "$META_FILE"
 
-# Получаем список файлов и каталогов, учитывая .gitignore
+# Получаем список файлов с учётом .gitignore
 FILES=$(git ls-files --cached --others --exclude-standard)
 
-# Сначала каталоги
-for f in $FILES; do
-    if [ -d "$f" ]; then
-        stat --format='%n %U %G %a %Y' "$f" >> "$META_FILE"
+# Собираем список директорий
+DIRS=$(for f in $FILES; do
+    dirname "$f"
+done | sort -u)
+
+# Добавляем текущий каталог (.)
+DIRS=".$(echo)"
+
+# Удаляем пустые строки
+DIRS=$(echo "$DIRS" | grep -v '^$' | sort -u)
+
+# Сначала сохраняем каталоги
+for d in $DIRS; do
+    if [ -d "$d" ]; then
+        stat --format='%n %U %G %a %Y' "$d" >> "$META_FILE"
     fi
 done
 
-# Потом файлы
+# Потом сохраняем файлы
 for f in $FILES; do
     if [ -f "$f" ]; then
         stat --format='%n %U %G %a %Y' "$f" >> "$META_FILE"

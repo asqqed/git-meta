@@ -50,7 +50,7 @@ git commit -m "test"
 
 ## После git clone
 ```bash 
-cp -r .git-meta/githooks/* .git/hooks/
+cp .git-meta/githooks/* .git/hooks/
 chmod +x .git/hooks/*
 chmod +x .git-meta/git-meta-save .git-meta/git-meta-restore
 .git-meta/git-meta-restore

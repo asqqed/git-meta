@@ -1,17 +1,23 @@
 #!/bin/bash
-set -euo pipefail
+# Сохраняем владельца, группу, права, временную метку
 
 META_FILE=".git-meta/metadata"
+mkdir -p .git-meta
 > "$META_FILE"
 
-while IFS= read -r -d '' file; do
-    # Пропускаем сам файл метаданных
-    [[ "$file" == "./$META_FILE" ]] && continue
-    owner=$(stat -c '%U' "$file")
-    group=$(stat -c '%G' "$file")
-    mode=$(stat -c '%a' "$file")
-    mtime=$(stat -c '%Y' "$file")
-    echo "$file $owner $group $mode $mtime" >> "$META_FILE"
-done < <(find . -mindepth 1 -print0 | sort -z)
+# Получаем список файлов и каталогов, учитывая .gitignore
+FILES=$(git ls-files --cached --others --exclude-standard)
 
-echo "Metadata saved to $META_FILE"
+# Сначала каталоги
+for f in $FILES; do
+    if [ -d "$f" ]; then
+        stat --format='%n %U %G %a %Y' "$f" >> "$META_FILE"
+    fi
+done
+
+# Потом файлы
+for f in $FILES; do
+    if [ -f "$f" ]; then
+        stat --format='%n %U %G %a %Y' "$f" >> "$META_FILE"
+    fi
+done
